@@ -2,3 +2,11 @@ node_modules/
 .env
 .env.*
 !.env.example
+# File dan folder backup lokal
+Downloads/
+*.backup-modul10
+*.backup-sebelum-modul10/
+
+# Script diagnostik sementara
+scripts/cek-koneksi-cloud.mjs
+scripts/cek-tls-detail.mjs
