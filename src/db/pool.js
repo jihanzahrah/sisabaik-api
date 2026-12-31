@@ -6,9 +6,10 @@ const ssl = process.env.PGSSL ?? "disable";
 if (!["disable", "require"].includes(ssl)) {
   throw new Error("PGSSL wajib disable atau require.");
 }
-const databaseLokal = ["localhost", "127.0.0.1"].includes(
-  process.env.PGHOST,
-);
+// Jaringan privat Railway sudah terenkripsi; sertifikat Postgres-nya self-signed.
+const databaseLokal =
+  ["localhost", "127.0.0.1"].includes(process.env.PGHOST) ||
+  Boolean(process.env.PGHOST?.endsWith(".railway.internal"));
 if (produksi && !databaseLokal && ssl !== "require") {
   throw new Error("Database jarak jauh pada production wajib PGSSL=require.");
 }

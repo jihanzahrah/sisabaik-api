@@ -56,7 +56,10 @@ if (
       ? (process.env.CLOUD_CONFIRM_DATABASE ??
         process.env.DEMO_CONFIRM_DATABASE)
       : "sisabaik_dev";
-    if (cloud) {
+    const railway = cloud && process.env.PGHOST?.endsWith(".railway.internal");
+    if (railway) {
+      if (!tujuan) throw new Error("Isi CLOUD_CONFIRM_DATABASE.");
+    } else if (cloud) {
       if (
         !(process.env.PGHOST ?? "").endsWith(".neon.tech") ||
         process.env.PGSSL !== "require" ||
@@ -81,7 +84,7 @@ if (
     const db = await pool.query(
       "SELECT current_database() AS nama,(SELECT ssl FROM pg_stat_ssl WHERE pid=pg_backend_pid()) AS tls",
     );
-    if (db.rows[0].nama !== tujuan || (cloud && !db.rows[0].tls))
+    if (db.rows[0].nama !== tujuan || (cloud && !railway && !db.rows[0].tls))
       throw new Error("Database tujuan atau TLS tidak sesuai.");
     const r = await verifikasiPenyedia(
       pool,

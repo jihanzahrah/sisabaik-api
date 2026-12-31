@@ -4,10 +4,13 @@ import { pool } from "../src/db/pool.js";
 import { transaksi } from "../src/db/transaksi.js";
 try {
   const cloud = process.argv.includes("--cloud");
+  const railway = cloud && process.env.PGHOST?.endsWith(".railway.internal");
   const tujuan = cloud
     ? (process.env.CLOUD_CONFIRM_DATABASE ?? process.env.DEMO_CONFIRM_DATABASE)
     : "sisabaik_dev";
-  if (cloud) {
+  if (railway) {
+    if (!tujuan) throw new Error("Isi CLOUD_CONFIRM_DATABASE.");
+  } else if (cloud) {
     if (
       !(process.env.PGHOST ?? "").endsWith(".neon.tech") ||
       process.env.PGSSL !== "require" ||
@@ -41,12 +44,14 @@ try {
 
     const tlsAktif = Boolean(c.connection?.stream?.encrypted);
 
-    if (r.rows[0].nama !== tujuan || (cloud && !tlsAktif)) {
+    if (r.rows[0].nama !== tujuan || (cloud && !railway && !tlsAktif)) {
       throw new Error("Database tujuan atau TLS belum sesuai.");
     }
     const cek = await c.query(
       "SELECT COUNT(*)::int AS jumlah FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'",
     );
+    // Pre-deploy Railway berjalan setiap deploy: database berisi dibiarkan.
+    if (railway && cek.rows[0].jumlah !== 0) return;
     if (cek.rows[0].jumlah !== 0)
       throw new Error(
         "Database sudah berisi tabel. Gunakan db:migrate, bukan inisialisasi ulang.",
